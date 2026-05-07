@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finanças Mellius Júnior 3.5</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #1a2a3a;
+            --accent: #3498db;
+            --income: #2ecc71;
+            --expense: #e74c3c;
+            --bg: #f0f2f5;
+            --sidebar-width: 260px;
+            --card-bg: #ffffff;
+            --text: #333;
+        }
+
+        [data-theme="dark"] {
+            --bg: #121212;
+            --card-bg: #1e1e1e;
+            --text: #e0e0e0;
+            --primary: #000000;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            transition: all 0.3s ease;
+        }
+
+        /* Menu Lateral Esquerda */
+        nav {
+            width: var(--sidebar-width);
+            background: var(--primary);
+            color: white;
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 30px 20px;
+            box-sizing: border-box;
+            z-index: 100;
+        }
+
+        nav h2 { 
+            font-size: 1.3rem; 
+            margin-bottom: 40px; 
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .menu-item {
+            padding: 15px;
+            margin: 8px 0;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            font-weight: 600;
+        }
+
+        .menu-item:hover { background: rgba(255,255,255,0.1); color: var(--accent); }
+        .menu-item.active-menu { background: var(--accent); color: white; }
+
+        /* Conteúdo Principal */
+        main {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            padding: 50px;
+            min-height: 100vh;
+        }
+
+        /* Seções */
+        .view-section { display: none; max-width: 1100px; animation: fadeIn 0.4s ease; }
+        .active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Dashboard */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .chart-card {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+
+        /* AREA DE NOVAS TRANSAÇÕES - FONTE AUMENTADA */
+        .transaction-form {
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            max-width: 600px;
+        }
+
+        .transaction-form h2 { margin-top: 0; font-size: 1.8rem; }
+
+        .input-large {
+            font-size: 1.5rem !important; 
+            padding: 18px !important;
+            margin-bottom: 20px !important;
+            width: 100%;
+            border-radius: 12px;
+            border: 2px solid #eee;
+            background: var(--bg);
+            color: var(--text);
+            box-sizing: border-box;
+            font-weight: 600;
+        }
+
+        .input-large:focus { border-color: var(--accent); outline: none; }
+
+        .btn-save {
+            font-size: 1.3rem;
+            font-weight: bold;
+            padding: 18px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            width: 100%;
+            cursor: pointer;
+            transition: filter 0.2s;
+        }
+
+        .btn-save:hover { filter: brightness(1.1); }
+
+        /* CONFIGURAÇÕES */
+        .config-card {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 500px;
+        }
+
+        .color-picker-container {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        input[type="color"] {
+            width: 60px;
+            height: 60px;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            nav { width: 100%; height: 70px; flex-direction: row; bottom: 0; top: auto; left: 0; padding: 10px; }
+            nav h2 { display: none; }
+            main { margin-left: 0; padding: 20px; padding-bottom: 100px; }
+            .menu-item { font-size: 0.75rem; padding: 10px; margin: 0; text-align: center; flex: 1; }
+        }
+    </style>
+</head>
+<body data-theme="light">
+
+<nav>
+    <h2>Mellius Jr.</h2>
+    <div class="menu-item active-menu" id="m-dash" onclick="showSection('dashboard', 'm-dash')">📊 Dashboard</div>
+    <div class="menu-item" id="m-nova" onclick="showSection('nova-transacao', 'm-nova')">➕ Lançar</div>
+    <div class="menu-item" id="m-ext" onclick="showSection('extrato', 'm-ext')">📜 Extrato</div>
+    <div class="menu-item" id="m-conf" onclick="showSection('configuracoes', 'm-conf')">⚙️ Configurações</div>
+</nav>
+
+<main>
+    <div id="dashboard" class="view-section active">
+        <h1>Dashboard Geral</h1>
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>Receitas (Entradas)</h3>
+                <canvas id="chartIncome"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>Despesas (Saídas)</h3>
+                <canvas id="chartExpense"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>Balanço Atual</h3>
+                <canvas id="chartBalance"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div id="nova-transacao" class="view-section">
+        <div class="transaction-form">
+            <h2>Novo Registro</h2>
+            <label>O que foi gasto/recebido?</label>
+            <input type="text" id="desc" class="input-large" placeholder="Ex: Manutenção Fibra">
+            
+            <label>Qual o valor?</label>
+            <input type="number" id="val" class="input-large" placeholder="R$ 0,00">
+            <p style="font-size: 0.9rem; color: #666;">* Use valores negativos (-) para despesas.</p>
+            
+            <button onclick="saveData()" class="btn-save">Confirmar Transação</button>
+        </div>
+    </div>
+
+    <div id="extrato" class="view-section">
+        <h1>Extrato Detalhado</h1>
+        <div id="history-list"></div>
+    </div>
+
+    <div id="configuracoes" class="view-section">
+        <h1>Configurações</h1>
+        <div class="config-card">
+            <h3>Customizar Interface</h3>
+            <label>Modo de Exibição:</label>
+            <select class="input-large" onchange="document.body.setAttribute('data-theme', this.value)" style="font-size: 1rem !important;">
+                <option value="light">Modo Claro</option>
+                <option value="dark">Modo Escuro</option>
+            </select>
+
+            <div class="color-picker-container">
+                <label>Cor de Destaque (Accent):</label>
+                <input type="color" id="accentColor" onchange="updateColors(this.value)" value="#3498db">
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    // ---------------------------------------------------------
+    // ATENÇÃO: COLE SUA URL DO GOOGLE DRIVE ABAIXO
+    // ---------------------------------------------------------
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwkKLDxUb3b3-wJUvQp7f29RxGyaTd6IbkJ8m5jscyZk9w4cBlSku84_Sr4NGfU-ZLfdw/exec";
+
+    let db = JSON.parse(localStorage.getItem('mellius_v3_5')) || [];
+    let charts = {};
+
+    function showSection(id, menuId) {
+        document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('active-menu'));
+        
+        document.getElementById(id).classList.add('active');
+        document.getElementById(menuId).classList.add('active-menu');
+        
+        if(id === 'dashboard') initCharts();
+        if(id === 'extrato') renderHistory();
+    }
+
+    function updateColors(color) {
+        document.documentElement.style.setProperty('--accent', color);
+        if(charts['chartBalance']) initCharts();
+    }
+
+    async function saveData() {
+        const d = document.getElementById('desc').value;
+        const v = parseFloat(document.getElementById('val').value);
+        if(!d || isNaN(v)) return alert("Preencha a descrição e o valor corretamente!");
+        
+        const payload = { d, v };
+
+        // 1. Salva Localmente
+        db.push({ d, v, id: Date.now(), date: new Date().toLocaleDateString() });
+        localStorage.setItem('mellius_v3_5', JSON.stringify(db));
+        
+        // 2. Envia para a Nuvem (Google Sheets)
+        try {
+            fetch(SCRIPT_URL, {
+                method: 'POST',
+                mode: 'no-cors', // Evita erros de política de segurança do Google
+                body: JSON.stringify(payload),
+                headers: { 'Content-Type': 'application/json' }
+            });
+            alert("Sucesso! Registro salvo localmente e enviado para a nuvem.");
+        } catch (error) {
+            console.error("Erro na nuvem:", error);
+            alert("Salvo apenas localmente.");
+        }
+
+        document.getElementById('desc').value = '';
+        document.getElementById('val').value = '';
+        showSection('dashboard', 'm-dash');
+    }
+
+    function initCharts() {
+        const inc = db.filter(x => x.v > 0).reduce((a,b) => a + b.v, 0);
+        const exp = Math.abs(db.filter(x => x.v < 0).reduce((a,b) => a + b.v, 0));
+        const bal = inc - exp;
+        const accentColor = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+
+        const options = { cutout: '80%', plugins: { legend: { display: false } } };
+
+        createChart('chartIncome', [inc, inc === 0 ? 1 : 0], ['#2ecc71', '#f0f2f5'], options);
+        createChart('chartExpense', [exp, exp === 0 ? 1 : 0], ['#e74c3c', '#f0f2f5'], options);
+        createChart('chartBalance', [Math.abs(bal), 0], [bal >= 0 ? accentColor : '#f39c12', '#f0f2f5'], options);
+    }
+
+    function createChart(id, data, colors, options) {
+        const ctx = document.getElementById(id);
+        if(!ctx) return;
+        if(charts[id]) charts[id].destroy();
+        charts[id] = new Chart(ctx, {
+            type: 'doughnut',
+            data: { datasets: [{ data: data, backgroundColor: colors, borderRadius: 10, borderWeight: 0 }] },
+            options: options
+        });
+    }
+
+    function renderHistory() {
+        const list = document.getElementById('history-list');
+        list.innerHTML = db.slice().reverse().map(x => `
+            <div style="background: var(--card-bg); padding: 20px; margin-bottom: 12px; border-radius: 15px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.03); border-left: 6px solid ${x.v > 0 ? '#2ecc71' : '#e74c3c'}">
+                <div>
+                    <strong style="font-size: 1.1rem">${x.d}</strong><br>
+                    <small style="color: #888">${x.date || ''}</small>
+                </div>
+                <span style="font-size: 1.2rem; font-weight: bold; color: ${x.v > 0 ? '#2ecc71' : '#e74c3c'}">
+                    R$ ${x.v.toFixed(2)}
+                </span>
+            </div>
+        `).join('');
+    }
+
+    window.onload = () => {
+        initCharts();
+        renderHistory();
+    };
+</script>
+</body>
+</html>
